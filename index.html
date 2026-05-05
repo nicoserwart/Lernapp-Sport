@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fachdidaktik Sport – Lernapp FHNW FS26</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f5f5f3; color: #1a1a18; min-height: 100vh; }
+.app { max-width: 860px; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.header { text-align: center; margin-bottom: 2rem; padding: 1.5rem; background: #fff; border-radius: 14px; border: 1px solid #e5e5e0; }
+.header h1 { font-size: 22px; font-weight: 600; color: #1a1a18; margin-bottom: 4px; }
+.header p { font-size: 14px; color: #666660; }
+.session-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+.session-card { background: #fff; border: 1px solid #e5e5e0; border-radius: 12px; padding: 1rem; cursor: pointer; transition: all 0.15s; }
+.session-card:hover { border-color: #aaa; background: #fafaf8; }
+.session-card.active { border-color: #378ADD; border-width: 2px; background: #E6F1FB; }
+.session-card .num { font-size: 11px; color: #888; margin-bottom: 4px; }
+.session-card .title { font-size: 14px; font-weight: 600; color: #1a1a18; margin-bottom: 6px; }
+.session-card .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag { font-size: 11px; padding: 2px 8px; border-radius: 99px; background: #f0f0ec; color: #666; border: 1px solid #e5e5e0; }
+.tag.pruef { background: #FAEEDA; color: #633806; border-color: #FAC775; }
+.content-area { background: #fff; border: 1px solid #e5e5e0; border-radius: 14px; padding: 1.5rem; }
+.tab-bar { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 1px solid #e5e5e0; padding-bottom: 12px; }
+.tab-btn { padding: 7px 18px; border-radius: 8px; border: none; background: transparent; color: #666; font-size: 14px; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+.tab-btn:hover { background: #f0f0ec; color: #1a1a18; }
+.tab-btn.active { background: #f0f0ec; color: #1a1a18; font-weight: 600; border: 1px solid #d5d5d0; }
+.theory-block { margin-bottom: 1.5rem; }
+.theory-block h3 { font-size: 15px; font-weight: 600; color: #1a1a18; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid #e5e5e0; }
+.theory-block p { font-size: 14px; color: #1a1a18; line-height: 1.7; margin-bottom: 8px; }
+.info-box { background: #E6F1FB; border-left: 3px solid #378ADD; border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 12px 0; font-size: 13px; color: #0C447C; line-height: 1.6; }
+.warn-box { background: #FAEEDA; border-left: 3px solid #EF9F27; border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 12px 0; font-size: 13px; color: #412402; line-height: 1.6; }
+.success-box { background: #EAF3DE; border-left: 3px solid #639922; border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 12px 0; font-size: 13px; color: #173404; line-height: 1.6; }
+.term { border-bottom: 1.5px dotted #378ADD; cursor: pointer; color: #1a1a18; transition: all 0.15s; }
+.term:hover { background: #E6F1FB; border-radius: 3px; padding: 0 2px; }
+.tooltip-popup { display: none; background: #fff; border: 1px solid #d5d5d0; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #1a1a18; line-height: 1.6; margin: 8px 0; }
+.table-wrap { overflow-x: auto; margin: 12px 0; }
+table.styled { width: 100%; border-collapse: collapse; font-size: 13px; }
+table.styled th { background: #f5f5f3; padding: 8px 12px; text-align: left; font-weight: 600; font-size: 12px; color: #666; border-bottom: 1px solid #e5e5e0; }
+table.styled td { padding: 8px 12px; border-bottom: 1px solid #f0f0ec; color: #1a1a18; vertical-align: top; line-height: 1.5; }
+table.styled tr:last-child td { border-bottom: none; }
+.card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.flashcard { background: #fff; border: 1px solid #d5d5d0; border-radius: 12px; padding: 1rem; cursor: pointer; min-height: 120px; display: flex; flex-direction: column; justify-content: center; transition: all 0.2s; }
+.flashcard:hover { border-color: #378ADD; }
+.flashcard .fc-front { font-size: 14px; font-weight: 600; color: #1a1a18; text-align: center; }
+.flashcard .fc-back { display: none; font-size: 13px; color: #0C447C; text-align: center; line-height: 1.6; }
+.flashcard.flipped { background: #E6F1FB; border-color: #378ADD; }
+.flashcard.flipped .fc-front { display: none; }
+.flashcard.flipped .fc-back { display: block; }
+.flip-hint { font-size: 12px; color: #888; text-align: center; margin-bottom: 12px; }
+.quiz-q { margin-bottom: 1.5rem; }
+.quiz-q .q-text { font-size: 15px; font-weight: 600; color: #1a1a18; margin-bottom: 12px; line-height: 1.6; }
+.quiz-options { display: flex; flex-direction: column; gap: 8px; }
+.quiz-opt { padding: 10px 14px; border-radius: 8px; border: 1px solid #d5d5d0; background: #fff; cursor: pointer; font-size: 14px; color: #1a1a18; text-align: left; font-family: inherit; transition: all 0.15s; line-height: 1.5; }
+.quiz-opt:hover:not(:disabled) { background: #f5f5f3; border-color: #378ADD; }
+.quiz-opt.correct { background: #EAF3DE; border-color: #639922; color: #173404; }
+.quiz-opt.wrong { background: #FCEBEB; border-color: #E24B4A; color: #501313; }
+.quiz-explain { background: #f5f5f3; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #444; margin-top: 10px; line-height: 1.6; display: none; }
+.quiz-explain.show { display: block; }
+.quiz-progress { display: flex; align-items: center; gap: 12px; margin-bottom: 1.5rem; font-size: 13px; color: #666; }
+.progress-bar { flex: 1; height: 4px; background: #f0f0ec; border-radius: 99px; overflow: hidden; }
+.progress-fill { height: 100%; background: #378ADD; border-radius: 99px; transition: width 0.3s; }
+.quiz-nav { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
+.score-display { background: #f5f5f3; border-radius: 12px; padding: 2rem; text-align: center; }
+.score-display .score-num { font-size: 48px; font-weight: 700; color: #378ADD; }
+.score-display .score-label { font-size: 14px; color: #666; margin-top: 4px; }
+.btn { padding: 8px 18px; border-radius: 8px; border: 1px solid #d5d5d0; background: #fff; color: #1a1a18; font-size: 14px; cursor: pointer; font-family: inherit; transition: all 0.15s; }
+.btn:hover { background: #f5f5f3; }
+.btn-primary { background: #E6F1FB; border-color: #378ADD; color: #0C447C; }
+.btn-primary:hover { background: #B5D4F4; }
+.badge-pruef { display: inline-block; font-size: 11px; padding: 2px 8px; background: #FAEEDA; color: #633806; border-radius: 99px; border: 1px solid #FAC775; margin-left: 8px; vertical-align: middle; }
+.welcome { text-align: center; padding: 2.5rem 1rem; color: #888; }
+.welcome .icon { font-size: 40px; margin-bottom: 12px; }
+.welcome p { font-size: 15px; font-weight: 600; color: #1a1a18; margin-bottom: 6px; }
+.welcome small { font-size: 13px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <h1>Fachdidaktik Sport — FHNW FS26</h1>
+    <p>Sitzungen 1–10 · Theorie · Karteikarten · Quiz</p>
+  </div>
+  <div class="session-grid" id="sessionGrid"></div>
+  <div class="content-area" id="contentArea">
+    <div class="welcome">
+      <div class="icon">📚</div>
+      <p>Wähle eine Sitzung oben aus</p>
+      <small>Dann siehst du Theorie, Karteikarten und Quiz für das jeweilige Thema</small>
+    </div>
+  </div>
+</div>
+<script>
+const sessions = [
+  {
+    id: 1, title: "Didaktische Landkarte", subtitle: "Grundlagen & Leitideen", pruef: true,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Didaktische Landkarte <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <p>Die Didaktische Landkarte ist das <span class="term" onclick="toggleTip(this)">zentrale Planungsinstrument</span> für den Sportunterricht.</p>
+        <div class="tooltip-popup">Ein strukturiertes Modell, das alle Planungsdimensionen des Sportunterrichts systematisch abbildet und miteinander verbindet.</div>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Bereich</th><th>Inhalt</th></tr></thead><tbody>
+          <tr><td>Didaktische Leitideen</td><td>ganzheitlich · partnerschaftlich · selbständig</td></tr>
+          <tr><td>Voraussetzungen</td><td>normativ · situativ · personal</td></tr>
+          <tr><td>Inhalte</td><td>7 Bewegungsfelder</td></tr>
+          <tr><td>Lernziele / Akzente</td><td>emotional · motorisch · sozial · kognitiv</td></tr>
+          <tr><td>Pädagogische Perspektiven</td><td>Leistung · Miteinander · Ausdruck · Eindruck · Wagnis · Gesundheit</td></tr>
+          <tr><td>Treffpunkt / Ziel</td><td><strong>Handlungsfähigkeit</strong></td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Drei didaktische Leitideen</h3>
+        <p><strong>Ganzheitlich:</strong> <span class="term" onclick="toggleTip(this)">Handlungszusammenhänge</span> als sinnvolle Sporterfahrung erleben.</p>
+        <div class="tooltip-popup">Aufgaben sollen attraktiv und herausfordernd sein, z.B. Vorhandpass im Spielkontext üben statt isoliertem Techniktraining.</div>
+        <p><strong>Partnerschaftlich:</strong> Sport als Gemeinschaftsbildung. LP berät, instruiert nicht nur. (Bsp: TGfU)</p>
+        <p><strong>Selbständig:</strong> Freiräume für eigene Pläne. Handeln darf nicht vorstrukturiert sein.</p>
+        <div class="warn-box">⚡ Hauptbotschaft: GEZIELT LERNEN statt BESCHÄFTIGEN UND UNTERHALTEN!</div>
+      </div>
+      <div class="theory-block">
+        <h3>3. Lernziel-Akzente</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Typ</th><th>Inhalt</th><th>Beispiel Tanzen</th></tr></thead><tbody>
+          <tr><td>Emotional</td><td>Erleben, Erfahren, Spass</td><td>Freude am Tanzen erleben</td></tr>
+          <tr><td>Motorisch</td><td>Fähigkeiten & Fertigkeiten</td><td>Rhythmusgefühl, Koordination</td></tr>
+          <tr><td>Sozial</td><td>Verhaltensweisen</td><td>Anpassung an Gruppe</td></tr>
+          <tr><td>Kognitiv</td><td>Kenntnisse</td><td>Schrittfolgen kennen</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>4. Handlungsfähigkeit (Kurz, 2000) <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <div class="info-box">«Die Fähigkeit, ihr Handeln im Sport in zunehmender Selbstständigkeit und Selbstverantwortung auf Sinn hin zu prüfen.» (Kurz, 2000)<br>→ Übergeordnetes Ziel des Sportunterrichts</div>
+      </div>
+      <div class="theory-block">
+        <h3>5. Doppelauftrag des Sportunterrichts</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Dimension</th><th>Ziel</th></tr></thead><tbody>
+          <tr><td>Erziehung ZUM Sport</td><td>Förderung motorischer Fähigkeiten</td></tr>
+          <tr><td>Erziehung IM Sport</td><td>Individuelle Erwartungen & Sinngebungen</td></tr>
+          <tr><td>Erziehung DURCH Sport</td><td>Entwicklung der Persönlichkeit</td></tr>
+        </tbody></table></div>
+      </div>`,
+    cards: [
+      { front: "Handlungsfähigkeit", back: "«Die Fähigkeit, ihr Handeln im Sport in zunehmender Selbstständigkeit und Selbstverantwortung auf Sinn hin zu prüfen.» (Kurz, 2000)" },
+      { front: "Drei didaktische Leitideen", back: "1. Ganzheitlich\n2. Partnerschaftlich\n3. Selbständig" },
+      { front: "Lernziel-Akzente (4 Typen)", back: "Emotional · Motorisch · Sozial · Kognitiv" },
+      { front: "Ganzheitlich (Leitidee)", back: "Handlungszusammenhänge als sinnvolle Sporterfahrung erleben → Aufgabe attraktiv & herausfordernd" },
+      { front: "Partnerschaftlich (Leitidee)", back: "LP berät und instruiert nicht nur. Sport als Gemeinschaftsbildung. Bsp: TGfU, Spielentwicklung" },
+      { front: "Selbständig (Leitidee)", back: "Freiräume für eigene Pläne. Handeln darf nicht vorstrukturiert sein. Bsp: Parkour, offene Aufgaben" },
+      { front: "Pädagogische Perspektiven (6)", back: "Leistung · Miteinander · Ausdruck · Eindruck · Wagnis · Gesundheit" },
+      { front: "3 Voraussetzungstypen", back: "Normativ (Lehrplan/Menschenbild)\nSituativ (Zeit/Material)\nPersonal (Lehrende/Lernende)" },
+    ],
+    quiz: [
+      { q: "Was ist das übergeordnete Ziel des Sportunterrichts gemäss der Didaktischen Landkarte?", opts: ["Sportliche Höchstleistungen", "Handlungsfähigkeit", "Teamgeist und Kooperation", "Gesundheitsförderung"], correct: 1, explain: "Handlungsfähigkeit (Kurz, 2000) ist der 'Treffpunkt' – das übergeordnete Ziel. Alle anderen Aspekte dienen diesem Ziel." },
+      { q: "Welche drei didaktischen Leitideen bilden die Grundprinzipien der Unterrichtsplanung?", opts: ["Schnell, sicher, sauber", "Ganzheitlich, partnerschaftlich, selbständig", "Motorisch, kognitiv, sozial", "Planen, durchführen, evaluieren"], correct: 1, explain: "Die drei Leitideen nach Egger (1994) sind: ganzheitlich, partnerschaftlich und selbständig." },
+      { q: "Was bedeutet die Hauptbotschaft 'GEZIELT LERNEN statt BESCHÄFTIGEN'?", opts: ["SuS sollen Hausaufgaben machen", "Unterricht soll klare Lernziele verfolgen, nicht nur Aktivität bieten", "LP soll die Zeit streng einteilen", "SuS sollen still sein"], correct: 1, explain: "Der Unterricht soll echten Lernfortschritt bewirken, nicht nur SuS in Bewegung halten." },
+      { q: "Welcher Lernziel-Akzent gehört NICHT zu den vier Typen?", opts: ["Motorisch", "Emotional", "Ästhetisch", "Kognitiv"], correct: 2, explain: "Die vier Lernziel-Akzente sind: emotional, motorisch, sozial und kognitiv. 'Ästhetisch' ist kein eigener Typ." },
+      { q: "Was versteht man unter 'Erziehung DURCH Sport'?", opts: ["Motorische Fertigkeiten trainieren", "An Sportkultur teilnehmen", "Persönlichkeit entwickeln", "Sportarten kennenlernen"], correct: 2, explain: "Erziehung DURCH Sport = Entwicklung der Persönlichkeit (Balz & Kuhlmann, 2012)." },
+    ]
+  },
+  {
+    id: 2, title: "Guter Unterricht", subtitle: "Gebken & QUALLIS", pruef: true,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Bedeutung von Sportunterricht (3 Dimensionen)</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Dimension</th><th>Inhalt</th></tr></thead><tbody>
+          <tr><td>Culture Processing</td><td>SuS nehmen an der Bewegungs- und Sportkultur teil</td></tr>
+          <tr><td>People Processing</td><td>Persönlichkeitsentwicklung, Körperbewusstsein</td></tr>
+          <tr><td>School Processing</td><td>Gesundheitsförderung, Schulgemeinschaft</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>2. 10 Gütekriterien nach Gebken (2003) <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <div class="warn-box">⚠ Wichtige Zahl: SuS haben ca. 7 Minuten echte Bewegungszeit im Sportunterricht → Ziel: massgeblich erhöhen!</div>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>#</th><th>Kriterium</th><th>Erklärung</th></tr></thead><tbody>
+          <tr><td>1</td><td>Strukturiertheit</td><td>Klare Strukturierung des Lehr-/Lernprozesses</td></tr>
+          <tr><td>2</td><td>Optimale Zeitnutzung</td><td>Verfügbare Unterrichtszeit optimal einsetzen</td></tr>
+          <tr><td>3</td><td>Lange Einbindung</td><td>Hoher Anteil echter Bewegungszeit</td></tr>
+          <tr><td>4</td><td>Methodenvielfalt</td><td>Differenzieren, nachahmen, erfinden lassen</td></tr>
+          <tr><td>5</td><td>Stimmigkeit</td><td>Ziele, Inhalte und Methoden passen zusammen</td></tr>
+          <tr><td>6</td><td>Unterrichtsklima</td><td>Lernförderliche, positive Atmosphäre</td></tr>
+          <tr><td>7</td><td>Sinnstiftende Gespräche</td><td>Sinn erklären, LP und SuS verbinden</td></tr>
+          <tr><td>8</td><td>Förderhaltung</td><td>Am individuellen Lernstand orientieren</td></tr>
+          <tr><td>9</td><td>Schüler-Feedback</td><td>Rückmeldungen regelmässig nutzen</td></tr>
+          <tr><td>10</td><td>Leistungserwartungen</td><td>Transparente Lernerwartungen</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>3. QUALLIS-Modell <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <p><span class="term" onclick="toggleTip(this)">QUALLIS</span> = Qualität des Lehrens und Lernens im Sportunterricht</p>
+        <div class="tooltip-popup">Ziel: Handlungsfähigkeit der SuS fördern – qualifikationsbezogen (Bewegungen ausführen) UND reflexiv (über Bewegung nachdenken). Autoren: Hermann, Seiler & Niederkofler.</div>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>#</th><th>Dimension</th><th>Inhalt</th></tr></thead><tbody>
+          <tr><td>1</td><td>Lerngegenstand</td><td>Passung zum Lehrplan, klare Lernziele</td></tr>
+          <tr><td>2</td><td>Unterrichts- & Klassenführung</td><td>Regelklarheit, Zeitnutzung, Sicherheit</td></tr>
+          <tr><td>3</td><td>Lernförderliches Klima</td><td>Fürsorglichkeit, wertschätzendes Feedback</td></tr>
+          <tr><td>4</td><td>Kognitiv-motorische Aktivierung</td><td>Bewegungskönnen verbessern, Feedback zur Bewegung</td></tr>
+          <tr><td>5</td><td>Kognitiv-reflexive Aktivierung</td><td>Über Bewegungen nachdenken, Wissen & Verständnis</td></tr>
+        </tbody></table></div>
+        <div class="info-box"><strong>Wichtiger Unterschied:</strong><br>Kognitiv-motorisch = Aktives Üben von Bewegungen → Technik verbessern<br>Kognitiv-reflexiv = Über Bewegungen nachdenken → Wissen & Regelverständnis</div>
+      </div>
+      <div class="theory-block">
+        <h3>4. Choreografieren – Grundlagen</h3>
+        <p>Choreografie = räumliche Aufteilung einer Gestaltung (rhythmisch, dynamisch, formal).</p>
+        <p><strong>3 Schritte:</strong> ① Bewegung kreieren → ② Kombinieren → ③ Endform entwickeln</p>
+      </div>`,
+    cards: [
+      { front: "QUALLIS (Abkürzung)", back: "Qualität des Lehrens und Lernens Im Sportunterricht (Hermann, Seiler & Niederkofler)" },
+      { front: "Kognitiv-motorisch vs. reflexiv", back: "Motorisch = Bewegungen aktiv üben (Technik)\nReflexiv = Über Bewegungen nachdenken (Wissen, Regeln)" },
+      { front: "Gebken: Bewegungszeit", back: "SuS haben im Durchschnitt nur 7 Minuten echte Bewegungszeit pro Sportstunde → Ziel: massgeblich erhöhen!" },
+      { front: "5 QUALLIS-Dimensionen", back: "1. Lerngegenstand\n2. Klassenführung\n3. Lernklima\n4. Kognitiv-motorische Aktivierung\n5. Kognitiv-reflexive Aktivierung" },
+      { front: "3 Schritte Choreografieren", back: "① Bewegung (Impuls → kreieren)\n② Kombinieren (verbinden, ergänzen)\n③ Endform (endgültige Form entwickeln)" },
+      { front: "Culture / People / School Processing", back: "C = Sportkultur & Gesundheit\nP = Persönlichkeitsentwicklung\nS = Gesundheitsförderung in der Schulgemeinschaft" },
+    ],
+    quiz: [
+      { q: "Wie viele Minuten haben SuS durchschnittlich echte Bewegungszeit pro Sportstunde (Gebken)?", opts: ["3 Minuten", "7 Minuten", "15 Minuten", "25 Minuten"], correct: 1, explain: "Laut Gebken (2003) haben SuS im Durchschnitt nur 7 Minuten echte Bewegungszeit!" },
+      { q: "Was gehört zur 'Kognitiv-reflexiven Aktivierung' im QUALLIS-Modell?", opts: ["Armzug beim Kraulschwimmen üben", "Über Bewegungsregeln nachdenken und Taktik verstehen", "Basketballwürfe wiederholen", "Stretching-Übungen durchführen"], correct: 1, explain: "Kognitiv-reflexiv = über Bewegungen NACHDENKEN. Kognitiv-motorisch = Bewegungen aktiv ÜBEN." },
+      { q: "Aus wie vielen Dimensionen besteht das QUALLIS-Modell?", opts: ["3", "4", "5", "6"], correct: 2, explain: "QUALLIS hat 5 Dimensionen: Lerngegenstand, Klassenführung, Lernklima, kognitiv-motorische und kognitiv-reflexive Aktivierung." },
+      { q: "Was ist 'Stimmigkeit' bei Gebken (Kriterium #5)?", opts: ["SuS sind glücklich", "Ziele, Inhalte und Methoden passen zusammen", "Lehrperson ist immer präsent", "Materialien sind vollständig"], correct: 1, explain: "Stimmigkeit: Lernziele, Unterrichtsinhalte und Methoden müssen kohärent aufeinander abgestimmt sein." },
+    ]
+  },
+  {
+    id: 3, title: "Lehrplan 21", subtitle: "Kompetenzbereiche Sport", pruef: false,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Ziele des LP21 für Bewegung & Sport</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Zieldimension</th><th>Beschreibung</th></tr></thead><tbody>
+          <tr><td>Ganzheitliche Bildung</td><td>Körper und Persönlichkeit entwickeln, nicht nur Motorik</td></tr>
+          <tr><td>Teilhabe an Sportkultur</td><td>Verschiedene Sportarten kennenlernen, ausserhalb der Schule aktiv sein</td></tr>
+          <tr><td>Soziale Entwicklung</td><td>Regeln einhalten, fair sein, Selbstvertrauen stärken</td></tr>
+          <tr><td>Bewegungsfreundliche Schule</td><td>Aktive Pausen, Sportangebote, Sportanlässe</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>2. 6 Kompetenzbereiche im Fach Bewegung & Sport</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Kompetenzbereich</th><th>Inhalte</th></tr></thead><tbody>
+          <tr><td>Laufen, Springen, Werfen</td><td>Koordination, Kraft, Schnelligkeit</td></tr>
+          <tr><td>Bewegen an Geräten</td><td>Balancieren, Rollen, Schwingen, Stützen</td></tr>
+          <tr><td>Darstellen und Tanzen</td><td>Körperwahrnehmung, Ausdruck</td></tr>
+          <tr><td>Spielen</td><td>Sport- und Kampfspiele, Regeln, Fairness</td></tr>
+          <tr><td>Gleiten, Rollen, Fahren</td><td>Rollerskates, Skaten, Schlittschuhlaufen</td></tr>
+          <tr><td>Bewegen im Wasser</td><td>Schwimmen, Springen, Tauchen</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>3. Kompetenzstufen: Zyklus 1 vs. 2</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Zyklus 1 (Kiga–2. Klasse)</th><th>Zyklus 2 (3.–6. Klasse)</th></tr></thead><tbody>
+          <tr><td>Spielerisches Entdecken, Ausprobieren, Grundbewegungserfahrungen</td><td>Technisch gezielter ausführen, Technikmerkmale kennen, Leistung verbessern</td></tr>
+        </tbody></table></div>
+        <div class="success-box">Kernprinzip: Z1 = spielerisch entdecken · Z2 = gezielt Techniken erwerben · Übergeordnetes Ziel: Handlungsfähigkeit</div>
+      </div>`,
+    cards: [
+      { front: "6 Kompetenzbereiche LP21 Sport", back: "1. Laufen, Springen, Werfen\n2. Bewegen an Geräten\n3. Darstellen und Tanzen\n4. Spielen\n5. Gleiten, Rollen, Fahren\n6. Bewegen im Wasser" },
+      { front: "Tanzen im LP21 (3 Bereiche)", back: "A – Körperwahrnehmung\nB – Darstellen und Gestalten\nC – Tanzen" },
+      { front: "Zyklus 1 vs. Zyklus 2 (Sport)", back: "Z1 (Kiga–2. Kl.): spielerisch entdecken, ausprobieren\nZ2 (3.–6. Kl.): Techniken gezielt erwerben und verbessern" },
+    ],
+    quiz: [
+      { q: "Wie viele Kompetenzbereiche hat das Fach Bewegung und Sport im LP21?", opts: ["4", "5", "6", "7"], correct: 2, explain: "6 Kompetenzbereiche: Laufen/Springen/Werfen, Geräte, Darstellen/Tanzen, Spielen, Gleiten/Rollen/Fahren, Wasser." },
+      { q: "Was steht im Zentrum von Zyklus 1 (Kiga–2. Klasse)?", opts: ["Technisch korrekte Ausführung", "Spielerisches Entdecken und Ausprobieren", "Leistungsverbesserung", "Wettkampfvorbereitung"], correct: 1, explain: "Zyklus 1 = spielerisches Entdecken. Zyklus 2 = gezieltes Erwerben und Vertiefen von Techniken." },
+    ]
+  },
+  {
+    id: 4, title: "Unterrichtsplanung", subtitle: "SMART-Ziele & Phasenmodell", pruef: true,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Drei Ebenen der Unterrichtsplanung</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Ebene</th><th>Name</th><th>Beispiel</th></tr></thead><tbody>
+          <tr><td>Makrodidaktik</td><td>Jahresplanung</td><td>Welche Bewegungsfelder in welchem Quartal?</td></tr>
+          <tr><td>Mesodidaktik</td><td>Aufbaureihen</td><td>6 Lektionen Tanzen planen</td></tr>
+          <tr><td>Mikrodidaktik</td><td>Lektionsplanung</td><td>Einzelne Sportstunde: Ziele, Aufgaben, Material</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Backward Planning</h3>
+        <p>Kompetenzorientierter Unterricht beginnt beim <strong>Ziel</strong> – nicht beim Inhalt.</p>
+        <div class="info-box">Kompetenz = Wissen + Können + Einstellung<br>Neue Denkweise: Ziel → Weg → Lernen<br><em>«Wer nicht genau weiss, wohin er will, braucht sich nicht zu wundern, wenn er ganz woanders ankommt!» (R. Mager)</em></div>
+      </div>
+      <div class="theory-block">
+        <h3>3. SMART-Lernziele <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Buchstabe</th><th>Begriff</th><th>Erklärung</th></tr></thead><tbody>
+          <tr><td><strong>S</strong></td><td>Spezifisch</td><td>Konkret und eindeutig, muss eine Fertigkeit sein</td></tr>
+          <tr><td><strong>M</strong></td><td>Messbar</td><td>Eindeutige Indikatoren, sichtbar und vergleichbar</td></tr>
+          <tr><td><strong>A</strong></td><td>Attraktiv</td><td>Reizvoll, noch nicht von allen erreicht</td></tr>
+          <tr><td><strong>R</strong></td><td>Realistisch</td><td>Sachlich erreichbar, am LP21 orientiert</td></tr>
+          <tr><td><strong>T</strong></td><td>Terminiert</td><td>Verbindlicher Zeitpunkt: «nach 3 Lektionen...»</td></tr>
+        </tbody></table></div>
+        <div class="success-box">Beispiel: «Die SuS führen nach 3 Lektionen eine vorgegebene Bewegungsabfolge hüpfend während eines 8er Takts rhythmisch korrekt aus.»</div>
+      </div>
+      <div class="theory-block">
+        <h3>4. Tiefenstruktur vs. Oberflächenstruktur</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Oberflächenstruktur (sichtbar)</th><th>Tiefenstruktur (lernwirksam)</th></tr></thead><tbody>
+          <tr><td>Sozialform, Methode, Ablauf, Material</td><td>Kognitive Aktivierung, Lernbegleitung, motivierende Lernumgebung</td></tr>
+        </tbody></table></div>
+        <div class="warn-box">Nicht die Methode allein macht guten Unterricht – sondern die Qualität des Lernprozesses!</div>
+      </div>`,
+    cards: [
+      { front: "SMART (alle 5 Buchstaben)", back: "S – Spezifisch\nM – Messbar\nA – Attraktiv\nR – Realistisch\nT – Terminiert" },
+      { front: "Backward Planning", back: "Unterricht vom ZIEL her denken. Zuerst: Was sollen SuS können? Dann rückwärts planen. Kompetenz = Wissen + Können + Einstellung" },
+      { front: "Makro-, Meso-, Mikrodidaktik", back: "Makro = Jahresplanung\nMeso = Unterrichtsreihe\nMikro = Einzellektion" },
+      { front: "Sachanalyse", back: "Alle Aspekte der Sportart kennen. Einziger Schritt, der nicht von anderen Bedingungen beeinflusst wird." },
+      { front: "Tiefenstruktur vs. Oberflächenstruktur", back: "Oberfläche: sichtbar (Methode, Sozialform)\nTiefe: lernwirksam (kognitive Aktivierung, Interaktion)" },
+      { front: "Mager-Zitat", back: "«Wer nicht genau weiss, wohin er will, braucht sich nicht zu wundern, wenn er ganz woanders ankommt!»" },
+    ],
+    quiz: [
+      { q: "Was bedeutet 'T' in SMART bei Lernzielen?", opts: ["Transparent", "Terminiert", "Teilbar", "Teilnehmerorientiert"], correct: 1, explain: "T = Terminiert: verbindlicher Zeitpunkt, z.B. «nach 3 Lektionen...»" },
+      { q: "Beim Backward Planning beginnt man mit...", opts: ["Den Methoden und Übungen", "Dem Kompetenz-/Lernziel am Ende", "Dem verfügbaren Material", "Der Klassengrösse"], correct: 1, explain: "Backward Planning = vom Ziel her denken. Zuerst: Was sollen SuS am Ende können?" },
+      { q: "Was ist die Mesodidaktik?", opts: ["Planung einer einzelnen Sportstunde", "Planung einer Unterrichtsreihe / Aufbaureihe", "Planung des Schuljahres", "Spontane Unterrichtsanpassung"], correct: 1, explain: "Meso = Unterrichtsreihe. Mikro = Einzellektion. Makro = Jahresplanung." },
+      { q: "Was beschreibt die 'Tiefenstruktur' des Unterrichts?", opts: ["Methode und Sozialform", "Materielle Ausstattung", "Kognitive Aktivierung und Qualität des Lernprozesses", "Zeitplan der Stunde"], correct: 2, explain: "Tiefenstruktur = lernwirksame Qualität: kognitive Aktivierung, sinnvolle Interaktion, motivierende Lernumgebung." },
+    ]
+  },
+  {
+    id: 5, title: "Sicherheit im Sport", subtitle: "Obhut, Prävention, Modelle", pruef: true,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Obhutspflicht</h3>
+        <p>Lehrkräfte haben eine <span class="term" onclick="toggleTip(this)">Obhutspflicht</span> – verantwortlich für psychische und physische Unversehrtheit der SuS.</p>
+        <div class="tooltip-popup">Die Verantwortlichkeit kann NICHT delegiert werden – auch nicht durch elterliche Unterschrift! Massgebend ist die Sorgfaltspflicht.</div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Sportrisiken</h3>
+        <div class="warn-box">31'300 Kinder verletzen sich jährlich im Schulsport. Grösstes Risiko: Fussball (180 Verletzte / 100'000h)<br>Ertrinken = 2. häufigste Todesursache bei Kindern (5–9 J.) – WHO</div>
+      </div>
+      <div class="theory-block">
+        <h3>3. Präventionsplan: 3 W-Fragen</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Frage</th><th>Inhalt</th></tr></thead><tbody>
+          <tr><td>Was kann passieren?</td><td>Unfälle antizipieren</td></tr>
+          <tr><td>Warum kann es passieren?</td><td>Ursachen analysieren</td></tr>
+          <tr><td>Wie verhindern?</td><td>Präventionsmassnahmen ableiten</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>4. VerhAltens- vs. VerhÄltnis-Prävention</h3>
+        <div class="info-box"><strong>VerhÄltnis-Prävention (Ä) hat PRIORITÄT!</strong><br>Ä = Umfeld & Ausrüstung verbessern (Anlage, Geräte, Regeln)<br>A = Fähigkeiten der Menschen fördern (Risikokompetenz, Kondition)</div>
+      </div>
+      <div class="theory-block">
+        <h3>5. 3-Zonen-Modell</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Zone</th><th>Beschreibung</th></tr></thead><tbody>
+          <tr><td>🟢 Komfortzone</td><td>Zu einfach, keine Lernförderung</td></tr>
+          <tr><td>🟡 Lernzone</td><td>Herausfordernd aber bewältigbar → ZIEL!</td></tr>
+          <tr><td>🔴 Gefahrenzone</td><td>Überforderung – gehört nicht in die Schule!</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>6. Käsemodell (nach James Reason) <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <p>Unfälle entstehen, wenn Fehler auf <strong>mehreren Schichten gleichzeitig</strong> auftreten.</p>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Schicht</th><th>Beispiel</th></tr></thead><tbody>
+          <tr><td>1. Organisatorische Einflüsse</td><td>Sicherheitskonzept der Schule</td></tr>
+          <tr><td>2. Aufsicht</td><td>Präsenz der LP, Regelklarheit</td></tr>
+          <tr><td>3. Vorbedingungen</td><td>Kompetenzen der SuS, Tagesform</td></tr>
+          <tr><td>4. Konkrete Handlungen</td><td>Vorbereitung LP, Sicherheitshinweise</td></tr>
+        </tbody></table></div>
+        <div class="success-box">LP kann besonders auf Schichten 2–4 Einfluss nehmen!</div>
+      </div>`,
+    cards: [
+      { front: "VerhÄltnis- vs. VerhAltens-Prävention", back: "Ä = Umfeld/Ausrüstung (PRIORITÄT!)\nA = Menschenbezogen (Risikokompetenz, Kondition)" },
+      { front: "Käsemodell (4 Schichten)", back: "1. Organisatorische Einflüsse\n2. Aufsicht\n3. Vorbedingungen\n4. Konkrete Handlungen\n→ Unfall wenn alle Schichten gleichzeitig versagen" },
+      { front: "3-Zonen-Modell", back: "Komfortzone: zu einfach\nLernzone: herausfordernd & bewältigbar (ZIEL!)\nGefahrenzone: überfordernd → nicht in der Schule!" },
+      { front: "Obhutspflicht", back: "LP ist verantwortlich für psychische und physische Unversehrtheit. NICHT delegierbar, auch nicht durch elterliche Unterschrift!" },
+      { front: "3 W-Fragen (Prävention)", back: "Was kann passieren?\nWarum kann es passieren?\nWie kann es verhindert werden?" },
+      { front: "Risikokompetenz (4 Teilkompetenzen)", back: "Wahrnehmungs-, Beurteilungs-, Entscheidungs-, Handlungskompetenz" },
+    ],
+    quiz: [
+      { q: "Welche Prävention hat PRIORITÄT – VerhAltens- oder VerhÄltnis-Prävention?", opts: ["VerhAltens-Prävention (A)", "VerhÄltnis-Prävention (Ä)", "Beide gleich", "Situationsabhängig"], correct: 1, explain: "VerhÄltnis-Prävention (Ä = Umfeld & Ausrüstung) hat IMMER Priorität!" },
+      { q: "Was beschreibt das Käsemodell von James Reason?", opts: ["Ernährung im Sport", "Unfälle entstehen wenn Fehler auf mehreren Schutzschichten gleichzeitig auftreten", "Verschiedene Lernstile", "Unterrichtsphasen"], correct: 1, explain: "Käsemodell: Unfälle entstehen wenn 'Löcher' in mehreren Schutzschichten gleichzeitig ausgerichtet sind." },
+      { q: "Was ist das Ziel des 3-Zonen-Modells?", opts: ["SuS sollen in der Komfortzone bleiben", "SuS in die Lernzone bringen", "SuS an die Gefahrenzone heranführen", "Alle Zonen gleichmässig nutzen"], correct: 1, explain: "Ziel = Lernzone: herausfordernd aber bewältigbar. Differenzierung ist der Schlüssel!" },
+      { q: "Kann die Obhutspflicht durch eine Unterschrift der Eltern delegiert werden?", opts: ["Ja, bei Einverständnis", "Ja, wenn Kinder alt genug sind", "Nein, die LP bleibt immer verantwortlich", "Nur ausserhalb der Schulzeit"], correct: 2, explain: "NEIN! Die Verantwortlichkeit kann nicht delegiert werden – auch nicht durch elterliche Unterschrift." },
+    ]
+  },
+  {
+    id: 6, title: "Wasser-Sicherheits-Check", subtitle: "WSC & Schwimmprävention", pruef: false,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Was ist der WSC?</h3>
+        <p>Der <span class="term" onclick="toggleTip(this)">Wasser-Sicherheits-Check (WSC)</span> ist ein bfu-Sicherheitstool der SLRG.</p>
+        <div class="tooltip-popup">SLRG = Schweizerische Lebensrettungs-Gesellschaft. Entwickelt das Tool zusammen mit bfu-Partnern.</div>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Merkmal</th><th>Inhalt</th></tr></thead><tbody>
+          <tr><td>Ziel</td><td>Kinder lernen Selbstrettung nach unerwarteten Sturz ins Wasser</td></tr>
+          <tr><td>Empfohlenes Alter</td><td>Bis zum 9. Lebensjahr absolvieren</td></tr>
+          <tr><td>Einordnung</td><td>Verhaltenspräventive Massnahme (A)</td></tr>
+          <tr><td>Trägerschaft</td><td>SLRG und Partner</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Bezug zur Obhutspflicht</h3>
+        <div class="warn-box">Ertrinken ist die 2. häufigste Todesursache bei Kindern (5–9 J.) – WHO. Klasse ohne WSC → höhere Vorsichtsmassnahmen nötig!</div>
+        <div class="info-box">Ein SLRG-Brevet der LP verbessert die rechtliche Absicherung bei Wasseraktivitäten erheblich!</div>
+      </div>`,
+    cards: [
+      { front: "WSC – Vollständige Abkürzung", back: "Wasser-Sicherheits-Check" },
+      { front: "WSC – Ziel", back: "Kinder lernen sich nach einem unerwarteten Sturz ins Wasser selbst an Ufer/Beckenrand zu retten (Selbstrettung)" },
+      { front: "WSC – Bis wann absolvieren?", back: "Bis zum 9. Lebensjahr (Empfehlung SLRG)" },
+      { front: "WSC – Präventionstyp", back: "VerhAltens-Prävention (A) – Fähigkeiten der Kinder stärken" },
+    ],
+    quiz: [
+      { q: "Was ist das Hauptziel des Wasser-Sicherheits-Checks (WSC)?", opts: ["Olympisches Schwimmen", "Selbstrettung nach Sturz ins Wasser", "Sporttauchen lernen", "Wasserballtechnik verbessern"], correct: 1, explain: "Der WSC lehrt Kinder, sich nach einem unerwarteten Sturz ins Wasser selbst zu retten." },
+      { q: "Bis zu welchem Alter sollten Kinder den WSC absolviert haben?", opts: ["6 Jahre", "9 Jahre", "12 Jahre", "Als Jugendliche"], correct: 1, explain: "Empfehlung der SLRG: bis zum 9. Lebensjahr." },
+    ]
+  },
+  {
+    id: 7, title: "Schwimmen", subtitle: "swimsports Grundlagentests", pruef: false,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Kompetenzmodell swimsports (4 Stufen)</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Stufe</th><th>Inhalt</th><th>Fokus</th></tr></thead><tbody>
+          <tr><td>Wassergewöhnung</td><td>Atmung, Schweben, Eintauchen</td><td>Auftrieb, Wasserdruck</td></tr>
+          <tr><td>Basiskompetenzen</td><td>Gleiten, Fortbewegen, Schweben</td><td>Widerstand minimieren</td></tr>
+          <tr><td>Antriebskompetenzen</td><td>Bein-, Arm-, Körperantrieb</td><td>Vortrieb erzeugen</td></tr>
+          <tr><td>Bewegungskompetenzen</td><td>Koordination → Schwimmarten</td><td>Optimale Fortbewegung</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Die 7 Grundlagentests (GLT)</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Test</th><th>Name</th><th>Ab Alter</th><th>Fokus</th></tr></thead><tbody>
+          <tr><td>G1</td><td>Krebs</td><td>4 J.</td><td>Angstabbau, Atmung, Wasserlage</td></tr>
+          <tr><td>G2</td><td>Seepferd</td><td>4 J.</td><td>Beinantrieb, Selbstrettung</td></tr>
+          <tr><td>G3</td><td>Frosch</td><td>5 J.</td><td>Rotation, Atemrhythmus</td></tr>
+          <tr><td>G4</td><td>Pinguin</td><td>6 J.</td><td>Koordination Arm+Bein+Atmung</td></tr>
+          <tr><td>G5</td><td>Tintenfisch</td><td>6 J.</td><td>Isolation einzelner Bewegungen</td></tr>
+          <tr><td>G6</td><td>Krokodil</td><td>7 J.</td><td>Technikentwicklung, Kraul</td></tr>
+          <tr><td>G7</td><td>Eisbär</td><td>7 J.</td><td>Tiefwassersicherheit + WSC</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>3. Kraulschwimmen – Koordination</h3>
+        <p>Kraul = <strong>drei Elemente gleichzeitig</strong>: Armzug + Beinschlag + Seitenatmung</p>
+        <div class="info-box">Rhythmus: 3 Züge – 1 Atemzug (Dreieratmung)<br>Schlüsselbegriffe: Längsachsenrotation · Zugphase · Antrieb vs. Gleiten</div>
+      </div>`,
+    cards: [
+      { front: "7 swimsports Tiere (Reihenfolge)", back: "G1: Krebs\nG2: Seepferd\nG3: Frosch\nG4: Pinguin\nG5: Tintenfisch\nG6: Krokodil\nG7: Eisbär" },
+      { front: "G7 Eisbär – Besonderheit", back: "Beinhaltet den WSC: Purzelbaum + 1 min. Wasser halten + 50m schwimmen. Tiefwassersicherheit!" },
+      { front: "Kraulschwimmen – 3 Elemente", back: "Armzug + Beinschlag + Seitenatmung gleichzeitig → Dreieratmung: 3 Züge = 1 Atemzug" },
+      { front: "Antrieb vs. Gleiten", back: "Antrieb = aktive Bewegung (Arme/Beine) → erzeugt Vortrieb\nGleiten = passives Vorwärtsbewegen ohne Aktivität" },
+    ],
+    quiz: [
+      { q: "Welcher swimsports-Test enthält den WSC?", opts: ["G5 Tintenfisch", "G6 Krokodil", "G7 Eisbär", "G4 Pinguin"], correct: 2, explain: "G7 Eisbär enthält den WSC: Purzelbaum + 1 Minute Wasser halten + 50m schwimmen." },
+      { q: "Was sind die 4 Stufen des swimsports-Kompetenzmodells?", opts: ["Tauchen, Schwimmen, Springen, Retten", "Wassergewöhnung, Basis-, Antriebs-, Bewegungskompetenzen", "Einsteigen, Üben, Beherrschen, Meistern", "G1–G3, G4–G5, G6, G7"], correct: 1, explain: "4 Stufen: Wassergewöhnung → Basiskompetenzen → Antriebskompetenzen → Bewegungskompetenzen." },
+      { q: "Welcher Rhythmus gilt beim Kraulschwimmen (Dreieratmung)?", opts: ["1 Zug – 1 Atemzug", "2 Züge – 1 Atemzug", "3 Züge – 1 Atemzug", "4 Züge – 1 Atemzug"], correct: 2, explain: "Dreieratmung = 3 Züge pro Atemzug. Ermöglicht wechselseitiges Atmen." },
+    ]
+  },
+  {
+    id: 8, title: "EAG-Modell", subtitle: "Erwerben – Anwenden – Gestalten", pruef: true,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Das EAG-Modell <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <p>Didaktisches Modell für das <span class="term" onclick="toggleTip(this)">Bewegungslernen</span> im Sportunterricht – in der Didaktischen Landkarte unter «Lern- und Lehrwege» verortet.</p>
+        <div class="tooltip-popup">EAG strukturiert Lernprozesse in drei aufeinander aufbauende Phasen: Erwerben → Anwenden → Gestalten.</div>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Phase</th><th>Ziel</th><th>Lernende</th><th>Lehrende</th></tr></thead><tbody>
+          <tr><td><strong>E – Erwerben</strong></td><td>Körper- & Bewegungsgefühl entwickeln</td><td>Erproben, erkunden, entdecken</td><td>Anregen, inszenieren, Lernhilfen anbieten</td></tr>
+          <tr><td><strong>A – Anwenden</strong></td><td>Feinkoordination im Bewegungsfluss</td><td>Üben, kombinieren, variieren</td><td>Übungsgelegenheiten schaffen, Methodenvielfalt</td></tr>
+          <tr><td><strong>G – Gestalten</strong></td><td>Bewegungsharmonie, Intuition</td><td>Anpassen, akzentuieren, gestalten</td><td>Betreuen, beraten, individualisieren</td></tr>
+        </tbody></table></div>
+        <div class="info-box">EAG ist ein SPIRALPRINZIP – nach Gestalten beginnt auf höherem Niveau wieder ein neues Erwerben!</div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Methodik-Ebenen (nach Messmer 2025)</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Ebene</th><th>Inhalt</th></tr></thead><tbody>
+          <tr><td>Makromethodik</td><td>Unterrichtsreihe strukturieren (EAG, Projektarbeit)</td></tr>
+          <tr><td>Mesomethodik</td><td>Grundformen, Sozialformen, Verlauf einer Stunde</td></tr>
+          <tr><td>Mikromethodik</td><td>Beobachten, Feedback, Helfen, Korrigieren im Moment</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>3. Knotenpunkte – Rolle vorwärts</h3>
+        <p><span class="term" onclick="toggleTip(this)">Knotenpunkte</span> = entscheidende Phasen einer Bewegung (Gerling 2014).</p>
+        <div class="tooltip-popup">Knotenpunkte kennen ist Voraussetzung für sinnvolles EAG-Unterrichten: zielgerichtet beobachten, Feedback geben, Lernhilfen einsetzen.</div>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Knotenpunkt</th><th>Beschreibung</th></tr></thead><tbody>
+          <tr><td>1. Einrollen</td><td>Kopf zur Brust, Nacken rund; Scheitel berührt Matte NICHT</td></tr>
+          <tr><td>2. Stützen</td><td>Hände schulterbreit aufsetzen, Arme gestreckt</td></tr>
+          <tr><td>3. Drehen</td><td>Über runden Rücken abrollen, flüchtige Kerzenposition</td></tr>
+          <tr><td>4. Orientieren</td><td>Fersen unters Gesäss, Hände vor → aufstehen</td></tr>
+        </tbody></table></div>
+      </div>`,
+    cards: [
+      { front: "EAG – Was bedeutet es?", back: "E = Erwerben (Körpergefühl, Grundbewegungen)\nA = Anwenden (Üben, Variieren)\nG = Gestalten (Kreativität, Performance)" },
+      { front: "EAG als Spiralprinzip", back: "Kein lineares Modell! Nach G beginnt auf höherem Niveau wieder E → aufwärtsspiralige Entwicklung" },
+      { front: "Knotenpunkte Rolle vorwärts", back: "1. Einrollen (Kopf zur Brust)\n2. Stützen (Hände schulterbreit)\n3. Drehen (runder Rücken)\n4. Orientieren (Fersen unters Gesäss)" },
+      { front: "Mikromethodik", back: "Konkretes Lehrerhandeln im Moment: Beobachten, Beurteilen, Beraten, Korrigieren, Feedback, Helfen und Sichern" },
+      { front: "E-Phase (Lernende)", back: "Erproben, erkunden, erfühlen, entdecken – unter erleichternden Lernbedingungen" },
+      { front: "G-Phase (Lehrende)", back: "Betreuen, beraten, begleiten, individualisieren – LP als Coach/Berater" },
+    ],
+    quiz: [
+      { q: "Was ist das EAG-Spiralprinzip?", opts: ["Nach Gestalten ist das Lernen abgeschlossen", "Nach Gestalten beginnt auf höherem Niveau wieder ein neues Erwerben", "Erwerben kommt immer zuletzt", "Gestalten kommt immer zuerst"], correct: 1, explain: "EAG ist kein lineares Modell! Nach dem Gestalten beginnt auf einem höheren Niveau wieder ein neues Erwerben." },
+      { q: "Wo ist das EAG-Modell in der Didaktischen Landkarte verortet?", opts: ["Lernziele / Akzente", "Pädagogische Perspektiven", "Lern- und Lehrwege (Handlungsphasen)", "Didaktische Leitideen"], correct: 2, explain: "EAG = Handlungsphasen unter 'Lern- und Lehrwege' in der Didaktischen Landkarte." },
+      { q: "Was MUSS man kennen, um sinnvolles EAG-Unterrichten zu ermöglichen?", opts: ["Alle SuS persönlich", "Die Knotenpunkte der Bewegung (Sachanalyse)", "Den Lehrplan auswendig", "Alle Übungsformen"], correct: 1, explain: "Knotenpunkte kennen ist Voraussetzung! Nur so kann man beobachten, Feedback geben und Lernhilfen einsetzen." },
+      { q: "Was macht die Lehrperson in der G-Phase?", opts: ["Streng anleiten und korrigieren", "Betreuen, beraten, begleiten, individualisieren", "Hauptsächlich vorzeigen", "Den Unterricht streng strukturieren"], correct: 1, explain: "In der G-Phase ist die LP Beraterin: betreuen, beraten, begleiten, individualisieren." },
+    ]
+  },
+  {
+    id: 9, title: "Helfen & Sichern", subtitle: "Griffe, Modelle & 5 Ws", pruef: true,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Helfen vs. Sichern <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Helfen</th><th>Sichern</th></tr></thead><tbody>
+          <tr><td>Aktives Eingreifen MIT Körperkontakt</td><td>Passive Bereitschaft OHNE Körperkontakt</td></tr>
+          <tr><td>Bei Lernanfängern wichtig</td><td>Auch wenn Bewegung beherrscht wird</td></tr>
+          <tr><td>Ermöglicht Bewegung, gleicht Unzulänglichkeit aus</td><td>Nur bei Problem eingreifen</td></tr>
+        </tbody></table></div>
+        <div class="warn-box">Übergang fliessend: Mit zunehmender Kompetenz wird Hilfe reduziert und geht in Sichern über (Pierer & Steffen 2025).</div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Die 5 Ws des Helfen & Sichern <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>W-Frage</th><th>Inhalt</th></tr></thead><tbody>
+          <tr><td>Wo stehen?</td><td>Möglichst nah, optimaler Stand, keine Behinderung</td></tr>
+          <tr><td>Ab wann halten?</td><td>VOR der kritischen Bewegungsphase</td></tr>
+          <tr><td>Wie zupacken?</td><td>Passenden Griff wählen, nah am Körperschwerpunkt</td></tr>
+          <tr><td>Wohin mitgehen?</td><td>In Richtung Landung/Zielbewegung</td></tr>
+          <tr><td>Bis wann halten?</td><td>Bis in den sicheren Stand!</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>3. Helfergriffe</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Griffart</th><th>Funktion</th><th>Beispiel</th></tr></thead><tbody>
+          <tr><td>Klammergriff (Gleichgewicht)</td><td>Stabilisiert Gleichgewicht</td><td>Handstand</td></tr>
+          <tr><td>Klammergriff (Zug)</td><td>Unterstützt beim Hochziehen</td><td>Hocke am Bock</td></tr>
+          <tr><td>Klammergriff (Dreh)</td><td>Unterstützt Rotation</td><td>Rolle rückwärts</td></tr>
+          <tr><td>Schulter & Hüfte</td><td>Führt am Körperschwerpunkt</td><td>Hüftaufschwung am Reck</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>4. Handlungsmodell & Zitate</h3>
+        <p><strong>6 Schritte:</strong> Bewegungsabsicht → Hilfe wählen → Risiken abschätzen → Verbalisieren → Zielbewegung → Rückmeldung</p>
+        <div class="info-box">Montessori: «Hilf mir es selbst zu tun.» → Hilfe soll zur Selbstständigkeit führen, nicht abhängig machen!<br><br>Steffen (2012): «Damit der Einsatz von geeigneten Hilfsmitteln möglich ist, muss die zu erlernende Bewegung von der Lehrperson verstanden werden.»</div>
+      </div>`,
+    cards: [
+      { front: "Helfen vs. Sichern (Unterschied)", back: "Helfen = AKTIV, mit Körperkontakt\nSichern = PASSIV, ohne Körperkontakt, nur bei Gefahr eingreifen" },
+      { front: "5 Ws (Reihenfolge)", back: "Wo stehen? · Ab wann halten? · Wie zupacken? · Wohin mitgehen? · Bis wann halten?" },
+      { front: "Bis wann halten?", back: "BIS in den sicheren Stand! Erst loslassen, wenn Bewegung vollständig abgeschlossen ist." },
+      { front: "Montessori-Zitat", back: "«Hilf mir es selbst zu tun.» → Hilfe ist TEMPORÄR und soll zur Selbstständigkeit führen!" },
+      { front: "5 Formen der Hilfestellung", back: "1. Personelle Hilfen (Partnerhilfe)\n2. Gerätehilfen\n3. Orientierungshilfen\n4. Rhythmisierungshilfen\n5. Verbale Hilfen" },
+      { front: "Klammergriff – 3 Funktionen", back: "Gleichgewichtshilfe (Handstand)\nZughilfe (Hocke)\nDrehhilfe (Rückwärtsrolle)" },
+    ],
+    quiz: [
+      { q: "Was ist der zentrale Unterschied zwischen Helfen und Sichern?", opts: ["Helfen ist gefährlicher", "Helfen = aktiv mit Körperkontakt; Sichern = passiv ohne Körperkontakt", "Sichern ist nur für Anfänger", "Es gibt keinen Unterschied"], correct: 1, explain: "Helfen = aktives Eingreifen MIT Körperkontakt. Sichern = Bereitschaft OHNE Körperkontakt." },
+      { q: "Wann soll man bei der Hilfestellung loslassen?", opts: ["Sobald die kritische Phase überwunden ist", "Erst wenn die Bewegung vollständig abgeschlossen und SuS im sicheren Stand", "Nach 3 Sekunden", "Sofort wieder"], correct: 1, explain: "'Bis wann halten?' = Bis in den sicheren Stand!" },
+      { q: "Was bedeutet das Montessori-Zitat im Sportunterricht?", opts: ["LP soll immer helfen", "Hilfe soll temporär sein und zur Selbstständigkeit führen", "SuS sollen nie Hilfe bekommen", "LP ist immer verantwortlich"], correct: 1, explain: "«Hilf mir es selbst zu tun.» – Helfen ist TEMPORÄR. Ziel: schrittweise Reduktion bis zur selbstständigen Ausführung." },
+      { q: "Welche Frage wird beim '5 Ws' als ERSTE gestellt?", opts: ["Bis wann halten?", "Wie zupacken?", "Wo stehen?", "Wohin mitgehen?"], correct: 2, explain: "Die 5 Ws: 1. Wo stehen? 2. Ab wann halten? 3. Wie zupacken? 4. Wohin mitgehen? 5. Bis wann halten?" },
+    ]
+  },
+  {
+    id: 10, title: "Fördern & Beurteilen", subtitle: "Bezugsnormen & Differenzierung", pruef: true,
+    theory: `
+      <div class="theory-block">
+        <h3>1. Bezugsnormen <span class="badge-pruef">PRÜFUNGSRELEVANT</span></h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Norm</th><th>Bezugsgrösse</th><th>Feedbackwirkung</th></tr></thead><tbody>
+          <tr><td><strong>Individualnorm</strong></td><td>Lernzuwachs (frühere Leistung)</td><td>SEHR GROSS ⭐</td></tr>
+          <tr><td>Idealnorm</td><td>Lernziel</td><td>GROSS</td></tr>
+          <tr><td>Sozialnorm</td><td>Klassendurchschnitt</td><td>MÄSSIG BIS GERING</td></tr>
+        </tbody></table></div>
+        <div class="success-box">Individualnorm hat die grösste Feedbackwirkung → bevorzugen! Vergleicht Lernenden mit seinem eigenen früheren Stand.</div>
+      </div>
+      <div class="theory-block">
+        <h3>2. Formativ / Summativ / Prognostisch</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Beurteilung</th><th>Beschreibung</th></tr></thead><tbody>
+          <tr><td>Formativ</td><td>Prozessbegleitend, förderorientiert, während des Lernens</td></tr>
+          <tr><td>Summativ</td><td>Prozessabschliessend, bilanzierend (Note am Ende)</td></tr>
+          <tr><td>Prognostisch</td><td>Zukunftsgerichtet, Prognose über künftige Entwicklung</td></tr>
+        </tbody></table></div>
+      </div>
+      <div class="theory-block">
+        <h3>3. Differenzierung</h3>
+        <div class="table-wrap"><table class="styled"><thead><tr><th>Äussere Differenzierung</th><th>Innere Differenzierung</th></tr></thead><tbody>
+          <tr><td>Homogene Gruppen durch Trennung (z.B. Förderunterricht)</td><td>Individuelle Aufgaben in der Gesamtgruppe (Prinzip der Passung)</td></tr>
+        </tbody></table></div>
+        <div class="info-box">Klafki & Stöcker: «Der Begriff umfasst alle Bemühungen, den individuellen Begabungen, Fähigkeiten, Neigungen und Interessen einzelner Schüler gerecht zu werden.»</div>
+      </div>
+      <div class="theory-block">
+        <h3>4. Beurteilungs-Grundsatz</h3>
+        <div class="warn-box">Nicht alles, was geübt wurde, muss benotet werden! ABER: Alles was benotet wird, muss vorher geübt worden sein!</div>
+      </div>`,
+    cards: [
+      { front: "3 Bezugsnormen", back: "Individual: Lernzuwachs (sehr grosse Wirkung ⭐)\nIdeal: Lernziel\nSozial: Klassendurchschnitt (mässige Wirkung)" },
+      { front: "Formativ vs. Summativ", back: "Formativ = prozessbegleitend, förderorientiert\nSummativ = abschliessend, bilanzierend (Note)" },
+      { front: "Individualnorm bevorzugen – warum?", back: "Hat die GRÖSSTE Feedbackwirkung! Vergleicht Lernenden mit eigenem früheren Stand → fairste Norm" },
+      { front: "Beurteilungs-Grundsatz", back: "Nicht alles Geübte muss benotet werden!\nABER: Alles Benotete muss vorher geübt worden sein!" },
+      { front: "Äussere vs. Innere Differenzierung", back: "Äussere = Trennung in homogene Gruppen\nInnere = individuelle Aufgaben in der Gesamtgruppe" },
+      { front: "Klafki & Stöcker – Differenzierung", back: "«...alle Bemühungen, den individuellen Begabungen, Fähigkeiten, Neigungen und Interessen einzelner Schüler gerecht zu werden.»" },
+    ],
+    quiz: [
+      { q: "Welche Bezugsnorm hat die GRÖSSTE Feedbackwirkung?", opts: ["Sozialnorm (Klassendurchschnitt)", "Idealnorm (Lernziel)", "Individualnorm (Lernzuwachs)", "Alle sind gleich"], correct: 2, explain: "Individualnorm = SEHR GROSSE Wirkung. Idealnorm = GROSS. Sozialnorm = MÄSSIG BIS GERING." },
+      { q: "Was ist 'formative Beurteilung'?", opts: ["Note am Ende der Einheit", "Prozessbegleitende, förderorientierte Beurteilung während des Lernens", "Vorhersage der Leistung", "Vergleich mit der Klasse"], correct: 1, explain: "Formativ = prozessbegleitend, während des Lernprozesses (Coaching). Summativ = abschliessend (Note)." },
+      { q: "Was gilt für den Beurteilungs-Grundsatz im Sport?", opts: ["Alles muss benotet werden", "Nichts muss benotet werden", "Was benotet wird, muss vorher geübt worden sein", "Nur motorische Leistungen werden benotet"], correct: 2, explain: "Grundsatz: Nicht alles Geübte muss benotet werden! ABER: Alles Benotete muss vorher geübt werden!" },
+      { q: "Was ist das Ziel innerer Differenzierung?", opts: ["Homogene Lerngruppen bilden", "Schwächere Schüler trennen", "Allen Kindern in der Gesamtgruppe gerecht werden (Prinzip der Passung)", "Wettkampfvorbereitung"], correct: 2, explain: "Innere Differenzierung = in der Gesamtgruppe bleiben, aber individuelle Aufgaben geben." },
+    ]
+  }
+];
+
+let currentSession = null;
+let currentTab = 'theory';
+let quizState = {};
+
+function init() { renderSessionGrid(); }
+
+function renderSessionGrid() {
+  document.getElementById('sessionGrid').innerHTML = sessions.map(s => `
+    <div class="session-card ${currentSession && currentSession.id === s.id ? 'active' : ''}" onclick="selectSession(${s.id})">
+      <div class="num">Sitzung ${s.id}</div>
+      <div class="title">${s.title}</div>
+      <div class="tags">
+        <span class="tag">${s.subtitle}</span>
+        ${s.pruef ? '<span class="tag pruef">Prüfung!</span>' : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function selectSession(id) {
+  currentSession = sessions.find(s => s.id === id);
+  currentTab = 'theory';
+  quizState = { current: 0, answered: [], score: 0 };
+  renderSessionGrid();
+  renderContent();
+}
+
+function renderContent() {
+  if (!currentSession) return;
+  document.getElementById('contentArea').innerHTML = `
+    <div class="tab-bar">
+      <button class="tab-btn ${currentTab === 'theory' ? 'active' : ''}" onclick="switchTab('theory')">📖 Theorie</button>
+      <button class="tab-btn ${currentTab === 'cards' ? 'active' : ''}" onclick="switchTab('cards')">🃏 Karteikarten</button>
+      <button class="tab-btn ${currentTab === 'quiz' ? 'active' : ''}" onclick="switchTab('quiz')">🎯 Quiz</button>
+    </div>
+    <div id="tabContent"></div>
+  `;
+  renderTab();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  if (tab === 'quiz') quizState = { current: 0, answered: [], score: 0 };
+  document.querySelectorAll('.tab-btn').forEach((b, i) => {
+    b.classList.toggle('active', ['theory','cards','quiz'][i] === tab);
+  });
+  renderTab();
+}
+
+function renderTab() {
+  const tc = document.getElementById('tabContent');
+  if (!tc || !currentSession) return;
+  if (currentTab === 'theory') {
+    tc.innerHTML = currentSession.theory;
+  } else if (currentTab === 'cards') {
+    tc.innerHTML = `
+      <p class="flip-hint">Auf eine Karte klicken zum Umdrehen ↕</p>
+      <div class="card-grid">
+        ${currentSession.cards.map((c, i) => `
+          <div class="flashcard" id="fc${i}" onclick="flipCard(${i})">
+            <div class="fc-front">${c.front}</div>
+            <div class="fc-back">${c.back.replace(/\n/g, '<br>')}</div>
+          </div>
+        `).join('')}
+      </div>`;
+  } else {
+    renderQuiz(tc);
+  }
+}
+
+function flipCard(i) { document.getElementById('fc' + i).classList.toggle('flipped'); }
+
+function renderQuiz(tc) {
+  const q = currentSession.quiz;
+  if (quizState.current >= q.length) {
+    const pct = Math.round((quizState.score / q.length) * 100);
+    tc.innerHTML = `
+      <div class="score-display">
+        <div style="font-size:40px;margin-bottom:8px">${pct >= 80 ? '🎉' : pct >= 60 ? '👍' : '💪'}</div>
+        <div class="score-num">${quizState.score} / ${q.length}</div>
+        <div class="score-label">${pct}% richtig beantwortet</div>
+        <div style="margin-top:12px;font-size:13px;color:#666">${pct >= 80 ? 'Ausgezeichnet! Du kennst das Thema sehr gut.' : pct >= 60 ? 'Gut gemacht! Noch ein bisschen üben.' : 'Weiter üben – du schaffst das!'}</div>
+        <button class="btn btn-primary" style="margin-top:16px" onclick="switchTab('quiz')">Nochmals versuchen</button>
+      </div>`;
+    return;
+  }
+  const curr = q[quizState.current];
+  const ans = quizState.answered[quizState.current];
+  const pct = Math.round((quizState.current / q.length) * 100);
+  tc.innerHTML = `
+    <div class="quiz-progress">
+      <span>${quizState.current + 1} / ${q.length}</span>
+      <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
+      <span>${quizState.score} ✓</span>
+    </div>
+    <div class="quiz-q">
+      <div class="q-text">${curr.q}</div>
+      <div class="quiz-options">
+        ${curr.opts.map((o, i) => {
+          let cls = '';
+          if (ans !== undefined) {
+            if (i === curr.correct) cls = 'correct';
+            else if (i === ans && ans !== curr.correct) cls = 'wrong';
+          }
+          return `<button class="quiz-opt ${cls}" ${ans !== undefined ? 'disabled' : ''} onclick="answerQuiz(${i})">${String.fromCharCode(65+i)}. ${o}</button>`;
+        }).join('')}
+      </div>
+      <div class="quiz-explain ${ans !== undefined ? 'show' : ''}">${curr.explain}</div>
+    </div>
+    <div class="quiz-nav">
+      ${ans !== undefined ? `<button class="btn btn-primary" onclick="nextQuestion()">Weiter →</button>` : ''}
+    </div>`;
+}
+
+function answerQuiz(choice) {
+  quizState.answered[quizState.current] = choice;
+  if (choice === currentSession.quiz[quizState.current].correct) quizState.score++;
+  renderQuiz(document.getElementById('tabContent'));
+}
+
+function nextQuestion() {
+  quizState.current++;
+  renderQuiz(document.getElementById('tabContent'));
+}
+
+function toggleTip(el) {
+  const popup = el.nextElementSibling;
+  if (popup && popup.classList.contains('tooltip-popup')) {
+    const shown = popup.style.display === 'block';
+    document.querySelectorAll('.tooltip-popup').forEach(p => p.style.display = 'none');
+    if (!shown) popup.style.display = 'block';
+  }
+}
+
+init();
+</script>
+</body>
+</html>
